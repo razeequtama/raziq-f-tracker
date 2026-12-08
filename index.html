@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Receipt Tracker</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div class="brand">
+        <h1>Receipt Tracker</h1>
+        <span id="config-badge" class="badge badge-warn">Setup needed</span>
+      </div>
+      <button
+        type="button"
+        id="settings-toggle"
+        class="btn btn-ghost"
+        aria-expanded="false"
+        aria-controls="settings-panel"
+      >
+        Settings
+      </button>
+    </header>
+
+    <div id="status-banner" class="banner" role="status" aria-live="polite" hidden></div>
+
+    <section id="settings-panel" class="card settings-card" hidden aria-label="Google Sheets Settings">
+      <div class="card-header">
+        <h2>Google Sheets Setup</h2>
+        <p class="hint">Saved locally in this browser only. Never committed to Git.</p>
+      </div>
+      <form id="settings-form" class="stack" novalidate>
+        <label class="field">
+          <span>Apps Script Web App URL</span>
+          <input
+            type="url"
+            id="config-url"
+            name="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            autocomplete="off"
+            spellcheck="false"
+          >
+        </label>
+
+        <label class="field">
+          <span>API Token</span>
+          <input
+            type="password"
+            id="config-token"
+            name="token"
+            placeholder="Your Script Properties API_TOKEN"
+            autocomplete="off"
+            spellcheck="false"
+          >
+        </label>
+
+        <div class="btn-row">
+          <button type="submit" id="save-config-btn" class="btn btn-primary">Save Config</button>
+          <button type="button" id="check-config-btn" class="btn btn-secondary">Check Config</button>
+          <button type="button" id="clear-config-btn" class="btn btn-danger-outline">Clear</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-label="Receipt Capture">
+      <div class="card-header">
+        <h2>1. Scan Receipt</h2>
+        <p class="hint">Processed locally on your device. Images never leave your browser.</p>
+      </div>
+
+      <div class="stack">
+        <label for="receipt-input" class="btn btn-primary file-trigger">
+          Upload Receipt Image
+        </label>
+        <input
+          type="file"
+          id="receipt-input"
+          accept="image/*"
+          capture="environment"
+          class="sr-only"
+        >
+
+        <label class="toggle-row">
+          <input type="checkbox" id="preprocess-contrast" checked>
+          <span>High-contrast B&amp;W preprocessing (better for thermal paper)</span>
+        </label>
+
+        <div id="preview-container" class="preview-box" hidden>
+          <img id="preview-image" alt="Preprocessed receipt preview">
+          <p id="preview-meta" class="preview-meta"></p>
+        </div>
+
+        <div id="ocr-status" class="ocr-box" hidden>
+          <div class="ocr-row">
+            <span id="ocr-status-text">Preparing OCR...</span>
+            <button type="button" id="ocr-cancel-btn" class="btn btn-ghost btn-sm">Cancel</button>
+          </div>
+          <progress id="ocr-progress" value="0" max="100"></progress>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Verify Expense Details">
+      <div class="card-header">
+        <h2>2. Verify &amp; Save</h2>
+      </div>
+
+      <form id="expense-form" class="stack" novalidate>
+        <label class="field">
+          <span>Receipt Date</span>
+          <input type="date" id="field-date" name="date" required>
+        </label>
+
+        <label class="field">
+          <span>Receipt Time <small>(optional)</small></span>
+          <input type="time" id="field-time" name="time">
+        </label>
+
+        <label class="field">
+          <span>Merchant</span>
+          <input
+            type="text"
+            id="field-merchant"
+            name="merchant"
+            placeholder="e.g. Indomaret Sudirman"
+            maxlength="200"
+            required
+          >
+        </label>
+
+        <label class="field">
+          <span class="label-row">
+            <span>Amount (IDR)</span>
+            <strong id="amount-preview" class="amount-preview">Rp 0</strong>
+          </span>
+          <small class="hint">Automatically sums item prices; you can adjust it afterward.</small>
+          <input
+            type="text"
+            id="field-amount"
+            name="amount"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            placeholder="e.g. 42500"
+            autocomplete="off"
+            required
+          >
+        </label>
+
+        <label class="field">
+          <span>Receipt / Trx ID <small>(optional)</small></span>
+          <input
+            type="text"
+            id="field-receipt-id"
+            name="receiptId"
+            placeholder="e.g. INV-20261207-019"
+            maxlength="100"
+          >
+        </label>
+
+        <label class="field">
+          <span>Notes / Items <small>(optional)</small></span>
+          <input
+            type="text"
+            id="field-notes"
+            name="notes"
+            placeholder="e.g. Kopi, roti tawar"
+            maxlength="500"
+          >
+        </label>
+
+        <section class="items-review" aria-label="Receipt line items">
+          <div>
+            <strong>Line items</strong>
+            <p id="items-summary" class="hint">No item prices detected.</p>
+          </div>
+          <button type="button" id="review-items-btn" class="btn btn-secondary">
+            Review items
+          </button>
+        </section>
+
+        <details id="raw-ocr-drawer" class="drawer">
+          <summary>Show Raw OCR Text</summary>
+          <pre id="raw-ocr-text">No receipt scanned yet.</pre>
+        </details>
+
+        <div class="btn-row">
+          <button type="submit" id="save-btn" class="btn btn-primary btn-grow">
+            Save to Google Sheet
+          </button>
+          <button type="button" id="reset-btn" class="btn btn-secondary">
+            Reset
+          </button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="items-dialog" class="items-dialog" aria-labelledby="items-dialog-title">
+    <div class="dialog-content">
+      <div class="card-header">
+        <h2 id="items-dialog-title">Review receipt items</h2>
+        <p class="hint">Check each item name and its line price before saving.</p>
+      </div>
+      <div class="items-table-wrap">
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th scope="col">Item name</th>
+              <th scope="col">Price (IDR)</th>
+              <th scope="col"><span class="sr-only">Remove item</span></th>
+            </tr>
+          </thead>
+          <tbody id="items-table-body"></tbody>
+        </table>
+      </div>
+      <p id="items-total" class="items-total">Sum of item prices: Rp 0</p>
+      <div class="btn-row">
+        <button type="button" id="add-item-btn" class="btn btn-secondary">Add item</button>
+        <button type="button" id="confirm-items-btn" class="btn btn-primary btn-grow">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
