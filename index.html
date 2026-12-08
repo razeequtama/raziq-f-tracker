@@ -71,14 +71,25 @@
       </div>
 
       <div class="stack">
-        <label for="receipt-input" class="btn btn-primary file-trigger">
-          Upload Receipt Image
-        </label>
+        <div class="btn-row">
+          <label for="camera-input" class="btn btn-primary btn-grow">
+            Take Photo
+          </label>
+          <label for="receipt-input" class="btn btn-secondary btn-grow">
+            Choose from Gallery
+          </label>
+        </div>
+        <input
+          type="file"
+          id="camera-input"
+          accept="image/*"
+          capture="environment"
+          class="sr-only"
+        >
         <input
           type="file"
           id="receipt-input"
           accept="image/*"
-          capture="environment"
           class="sr-only"
         >
 

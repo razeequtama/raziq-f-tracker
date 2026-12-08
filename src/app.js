@@ -168,6 +168,7 @@ function initApp() {
     clearConfigBtn: document.getElementById('clear-config-btn'),
     configBadge: document.getElementById('config-badge'),
     statusBanner: document.getElementById('status-banner'),
+    cameraInput: document.getElementById('camera-input'),
     receiptInput: document.getElementById('receipt-input'),
     preprocessContrast: document.getElementById('preprocess-contrast'),
     fieldDate: document.getElementById('field-date'),
@@ -312,6 +313,7 @@ function initApp() {
     clearPreview();
     els.ocrStatus.hidden = true;
     els.receiptInput.value = '';
+    els.cameraInput.value = '';
     setSubmitState('idle');
   }
 
@@ -628,8 +630,8 @@ function initApp() {
     showBanner('OCR cancelled. You can edit or enter receipt details manually.', 'info');
   });
 
-  els.receiptInput.addEventListener('change', async () => {
-    const file = els.receiptInput.files?.[0];
+  async function handleSelectedReceiptFile(inputEl) {
+    const file = inputEl.files?.[0];
     if (!file) {
       return;
     }
@@ -661,10 +663,13 @@ function initApp() {
       }
       clearPreview();
       els.ocrStatus.hidden = true;
-      els.receiptInput.value = '';
+      inputEl.value = '';
       showBanner(err?.message || 'Could not process this image file.', 'error');
     }
-  });
+  }
+
+  els.cameraInput.addEventListener('change', () => handleSelectedReceiptFile(els.cameraInput));
+  els.receiptInput.addEventListener('change', () => handleSelectedReceiptFile(els.receiptInput));
 
   els.preprocessContrast.addEventListener('change', async () => {
     if (!activeReceiptSource) {
